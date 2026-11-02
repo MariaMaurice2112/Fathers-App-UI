@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { Child, ChildFormData, MaritalStatus, Stage } from '@/types';
+import { MARITAL_STATUS_LABELS } from '@/types';
 import { getApiErrorMessage } from '@/lib/api';
 import { getTodayISO, isValidEgyptianPhone, normalizeEgyptianPhone } from '@/utils';
 
@@ -247,8 +248,9 @@ export default function AddEditChild({ child, stages, saving = false, onSave, on
                 {...inputProps('maritalStatus')}
                 style={{ ...inputStyle, borderColor: errors.maritalStatus ? 'var(--color-danger)' : 'var(--color-warm-border)', cursor: 'pointer' }}
               >
-                <option value="single">أعزب</option>
-                <option value="married">متزوج</option>
+                {(Object.keys(MARITAL_STATUS_LABELS) as MaritalStatus[]).map((status) => (
+                  <option key={status} value={status}>{MARITAL_STATUS_LABELS[status]}</option>
+                ))}
               </select>
               {errors.maritalStatus && <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--color-danger)' }}>{errors.maritalStatus}</p>}
             </Field>

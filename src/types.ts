@@ -2,7 +2,22 @@ export type ConfessionStatus = 'NO_CONFESSION_RECORDED' | 'OVERDUE' | 'UP_TO_DAT
 export type AlertStatus = 'pending' | 'noted' | 'action_taken';
 export type ActionType = 'اتصال' | 'زيارة' | 'رسالة' | 'متابعة أخرى';
 export type OperationTypeLabel = 'مخصص' | 'تذكير' | 'زيارة' | 'مكالمة';
-export type MaritalStatus = 'single' | 'married';
+export type MaritalStatus =
+  | 'single'
+  | 'married'
+  | 'widower'
+  | 'widow'
+  | 'engaged'
+  | 'engaged_female';
+
+export const MARITAL_STATUS_LABELS: Record<MaritalStatus, string> = {
+  single: 'أعزب',
+  married: 'متزوج',
+  widower: 'أرمل',
+  widow: 'أرملة',
+  engaged: 'خاطب',
+  engaged_female: 'مخطوبة',
+};
 
 export interface Operation {
   id: string;

@@ -1,7 +1,7 @@
 import { invokeFunction } from './invoke';
 import { mapApiChild, mapApiStage, mapAppEvents, childToCreatePayload, childToUpdatePayload } from './mappers';
 import type { ApiChild, ApiChildDetail, ApiConfessionRecord, ApiEvent, ApiOperation, ApiStage } from './types';
-import type { AppEvent, Child } from '@/types';
+import type { AppEvent, Child, MaritalStatus } from '@/types';
 
 export async function fetchChildren(): Promise<Child[]> {
   const res = await invokeFunction<{ data: ApiChild[] }>('children');
@@ -24,7 +24,7 @@ export async function createChild(data: {
   marriageContract?: string;
   phoneNumber?: string;
   phoneNumber2?: string;
-  maritalStatus: 'single' | 'married';
+  maritalStatus: MaritalStatus;
   marriageDate?: string;
   specialCase?: boolean;
   stageId: number;
@@ -44,7 +44,7 @@ export async function updateChild(
     marriageContract?: string;
     phoneNumber?: string;
     phoneNumber2?: string;
-    maritalStatus?: 'single' | 'married';
+    maritalStatus?: MaritalStatus;
     marriageDate?: string;
     specialCase?: boolean;
     stageId?: number;

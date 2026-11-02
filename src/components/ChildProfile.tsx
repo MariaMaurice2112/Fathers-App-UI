@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppEvent, Child, OperationTypeLabel } from '@/types';
+import { MARITAL_STATUS_LABELS } from '@/types';
 import Avatar from '@/components/Avatar';
 import Modal from '@/components/Modal';
 import { createNotification, fetchChildEvents, getApiErrorMessage } from '@/lib/api';
@@ -485,7 +486,7 @@ export default function ChildProfile({
             <div className="profile-meta-item">
               <span className="profile-meta-label">الحالة الاجتماعية</span>
               <span className="profile-meta-value">
-                {child.maritalStatus === 'married' ? 'متزوج' : 'أعزب'}
+                {MARITAL_STATUS_LABELS[child.maritalStatus] ?? 'أعزب'}
               </span>
             </div>
             {child.phoneNumber && (

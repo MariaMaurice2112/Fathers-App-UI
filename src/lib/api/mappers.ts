@@ -8,6 +8,7 @@ import type {
   ApiOperation,
   ApiStage,
   ConfessionStatus,
+  MaritalStatus,
 } from './types';
 import type {
   AlertStatus,
@@ -21,6 +22,20 @@ import type {
   Stage,
 } from '@/types';
 import { getTodayISO, hasRecentBirthdayOperation } from '@/utils';
+
+const MARITAL_STATUSES: ReadonlySet<string> = new Set([
+  'single',
+  'married',
+  'widower',
+  'widow',
+  'engaged',
+  'engaged_female',
+]);
+
+function mapMaritalStatus(status: string | null | undefined): MaritalStatus {
+  if (status && MARITAL_STATUSES.has(status)) return status as MaritalStatus;
+  return 'single';
+}
 
 export const OPERATION_TYPE_TO_API: Record<string, string> = {
   مكالمة: 'call',
@@ -85,7 +100,7 @@ export function mapApiChild(api: ApiChild | ApiChildDetail): Child {
     marriageContract: api.marriage_contract ?? undefined,
     phoneNumber: api.phone_number ?? undefined,
     phoneNumber2: api.phone_number_2 ?? undefined,
-    maritalStatus: api.marital_status === 'married' ? 'married' : 'single',
+    maritalStatus: mapMaritalStatus(api.marital_status),
     marriageDate: api.marriage_date ?? undefined,
     specialCase: api.special_case === true,
     stageId: api.stage_id,
@@ -188,7 +203,7 @@ export function childToCreatePayload(data: {
   marriageContract?: string;
   phoneNumber?: string;
   phoneNumber2?: string;
-  maritalStatus: 'single' | 'married';
+  maritalStatus: MaritalStatus;
   marriageDate?: string;
   specialCase?: boolean;
   stageId: number;
@@ -213,7 +228,7 @@ export function childToUpdatePayload(data: {
   marriageContract?: string;
   phoneNumber?: string;
   phoneNumber2?: string;
-  maritalStatus?: 'single' | 'married';
+  maritalStatus?: MaritalStatus;
   marriageDate?: string;
   specialCase?: boolean;
   stageId?: number;

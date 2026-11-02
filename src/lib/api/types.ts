@@ -1,5 +1,11 @@
 export type ConfessionStatus = 'NO_CONFESSION_RECORDED' | 'OVERDUE' | 'UP_TO_DATE';
-export type MaritalStatus = 'single' | 'married';
+export type MaritalStatus =
+  | 'single'
+  | 'married'
+  | 'widower'
+  | 'widow'
+  | 'engaged'
+  | 'engaged_female';
 
 export interface ApiStage {
   id: number;
