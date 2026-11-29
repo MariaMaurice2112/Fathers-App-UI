@@ -162,16 +162,23 @@ export function mapBirthdayAlerts(
 }
 
 export function mapAppEvents(events: ApiEvent[]): AppEvent[] {
-  return events.map((event) => ({
-    id: event.id,
-    title: event.title,
-    message: event.message ?? undefined,
-    eventDate: event.event_date ?? event.notification_date ?? '',
-    eventTime: normalizeEventTime(event.event_time),
-    childId: event.child_id ?? undefined,
-    childName: event.child_name ?? undefined,
-    isRead: event.is_read,
-  }));
+  return events.map((event) => {
+    const eventDate = event.event_date ?? event.notification_date ?? '';
+    const rawEnd = event.end_date ?? undefined;
+    const endDate =
+      rawEnd && eventDate && rawEnd > eventDate ? rawEnd : undefined;
+    return {
+      id: event.id,
+      title: event.title,
+      message: event.message ?? undefined,
+      eventDate,
+      endDate,
+      eventTime: normalizeEventTime(event.event_time),
+      childId: event.child_id ?? undefined,
+      childName: event.child_name ?? undefined,
+      isRead: event.is_read,
+    };
+  });
 }
 
 /** Normalize Postgres `time` (HH:MM:SS) to HTML time input value (HH:MM). */

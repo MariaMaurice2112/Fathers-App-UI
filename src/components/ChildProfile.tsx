@@ -84,6 +84,7 @@ export default function ChildProfile({
   const [confessionError, setConfessionError] = useState<string | null>(null);
   const [eventTitle, setEventTitle] = useState('');
   const [eventDate, setEventDate] = useState(getTodayISO());
+  const [eventEndDate, setEventEndDate] = useState('');
   const [eventTime, setEventTime] = useState('');
   const [eventMessage, setEventMessage] = useState('');
   const [eventSaving, setEventSaving] = useState(false);
@@ -387,6 +388,7 @@ export default function ChildProfile({
   const openEventModal = () => {
     setEventTitle('');
     setEventDate(getTodayISO());
+    setEventEndDate('');
     setEventTime('');
     setEventMessage('');
     setEventError(null);
@@ -415,6 +417,7 @@ export default function ChildProfile({
       const created = await createNotification({
         title: eventTitle.trim(),
         notificationDate: eventDate,
+        endDate: eventEndDate.trim() || null,
         eventTime: eventTime.trim() || null,
         message: eventMessage.trim() || undefined,
         childId: child.id,
@@ -1111,11 +1114,26 @@ export default function ChildProfile({
           />
         </div>
         <div style={{ marginBottom: 14 }}>
-          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ الإشعار *</label>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ البداية *</label>
           <input
             type="date"
             value={eventDate}
-            onChange={(e) => setEventDate(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setEventDate(next);
+              if (eventEndDate && eventEndDate < next) setEventEndDate('');
+            }}
+            disabled={eventSaving}
+            style={{ width: '100%', padding: '9px 12px', border: '1.5px solid var(--color-warm-border)', borderRadius: 10, fontSize: 13, background: 'var(--color-cream)', outline: 'none', boxSizing: 'border-box', color: 'var(--color-text)' }}
+          />
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ النهاية (اختياري)</label>
+          <input
+            type="date"
+            value={eventEndDate}
+            min={eventDate || undefined}
+            onChange={(e) => setEventEndDate(e.target.value)}
             disabled={eventSaving}
             style={{ width: '100%', padding: '9px 12px', border: '1.5px solid var(--color-warm-border)', borderRadius: 10, fontSize: 13, background: 'var(--color-cream)', outline: 'none', boxSizing: 'border-box', color: 'var(--color-text)' }}
           />
