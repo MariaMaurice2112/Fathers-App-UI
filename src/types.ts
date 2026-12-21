@@ -91,6 +91,8 @@ export interface AppEvent {
   title: string;
   message?: string;
   eventDate: string;
+  /** Last day when later than eventDate; omitted for single-day events. */
+  endDate?: string;
   /** Optional HH:MM clock time; omit when unset. */
   eventTime?: string;
   childId?: string;

@@ -1,7 +1,32 @@
 import type { Child, OperationTypeLabel } from './types';
 
 export function getTodayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+}
+
+export function eventEffectiveEnd(eventDate: string, endDate?: string): string {
+  return endDate && endDate > eventDate ? endDate : eventDate;
+}
+
+export function eventCoversDay(eventDate: string, endDate: string | undefined, day: string): boolean {
+  const end = eventEffectiveEnd(eventDate, endDate);
+  return eventDate <= day && end >= day;
+}
+
+export function eventSpanTotalDays(eventDate: string, endDate?: string): number {
+  return daysBetweenISO(eventDate, eventEffectiveEnd(eventDate, endDate)) + 1;
+}
+
+export function eventSpanDayIndex(eventDate: string, day: string): number {
+  return daysBetweenISO(eventDate, day) + 1;
+}
+
+function daysBetweenISO(start: string, end: string): number {
+  const [sy, sm, sd] = start.split('-').map(Number);
+  const [ey, em, ed] = end.split('-').map(Number);
+  const a = Date.UTC(sy, sm - 1, sd);
+  const b = Date.UTC(ey, em - 1, ed);
+  return Math.round((b - a) / 86_400_000);
 }
 
 const AVATAR_COLORS = [

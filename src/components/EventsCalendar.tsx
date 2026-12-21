@@ -8,7 +8,13 @@ import ChildAutocomplete from '@/components/ChildAutocomplete';
 import { useApp } from '@/context/AppContext';
 import { createNotification, fetchMonthNotifications, getApiErrorMessage } from '@/lib/api';
 import type { AppEvent } from '@/types';
-import { formatDate, formatTime, getTodayISO } from '@/utils';
+import {
+  eventSpanDayIndex,
+  eventSpanTotalDays,
+  formatDate,
+  formatTime,
+  getTodayISO,
+} from '@/utils';
 
 const WEEKDAYS = ['سبت', 'أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'];
 
@@ -30,8 +36,10 @@ function saturdayFirstWeekday(year: number, month: number, day: number) {
   return (jsDay + 1) % 7;
 }
 
+type CalendarDayEvent = AppEvent & { spanDayIndex: number; spanTotalDays: number };
+
 type PopupState =
-  | { mode: 'day'; date: string; events: AppEvent[] }
+  | { mode: 'day'; date: string; events: CalendarDayEvent[] }
   | { mode: 'event'; event: AppEvent };
 
 export default function EventsCalendar() {
@@ -48,6 +56,7 @@ export default function EventsCalendar() {
   const [addOpen, setAddOpen] = useState(false);
   const [formTitle, setFormTitle] = useState('');
   const [formDate, setFormDate] = useState(getTodayISO());
+  const [formEndDate, setFormEndDate] = useState('');
   const [formTime, setFormTime] = useState('');
   const [formMessage, setFormMessage] = useState('');
   const [formChildId, setFormChildId] = useState('');
@@ -78,21 +87,39 @@ export default function EventsCalendar() {
     }
   }, [childList.length, loadChildren]);
 
+  const daysInMonth = new Date(year, month, 0).getDate();
+
   const eventsByDate = useMemo(() => {
-    const map = new Map<string, AppEvent[]>();
+    const map = new Map<string, CalendarDayEvent[]>();
+    const monthStart = toISODate(year, month, 1);
+    const monthEnd = toISODate(year, month, daysInMonth);
+
     for (const ev of events) {
       if (!ev.eventDate) continue;
-      const list = map.get(ev.eventDate) ?? [];
-      list.push(ev);
-      map.set(ev.eventDate, list);
+      let cursor = ev.eventDate < monthStart ? monthStart : ev.eventDate;
+      const spanEnd = ev.endDate && ev.endDate > ev.eventDate ? ev.endDate : ev.eventDate;
+      const last = spanEnd > monthEnd ? monthEnd : spanEnd;
+      const total = eventSpanTotalDays(ev.eventDate, ev.endDate);
+
+      while (cursor <= last) {
+        const list = map.get(cursor) ?? [];
+        list.push({
+          ...ev,
+          spanDayIndex: eventSpanDayIndex(ev.eventDate, cursor),
+          spanTotalDays: total,
+        });
+        map.set(cursor, list);
+        const [y, m, d] = cursor.split('-').map(Number);
+        const next = new Date(y, m - 1, d + 1);
+        cursor = toISODate(next.getFullYear(), next.getMonth() + 1, next.getDate());
+      }
     }
     for (const list of map.values()) {
       list.sort((a, b) => (a.eventTime ?? '99:99').localeCompare(b.eventTime ?? '99:99'));
     }
     return map;
-  }, [events]);
+  }, [events, year, month, daysInMonth]);
 
-  const daysInMonth = new Date(year, month, 0).getDate();
   const startOffset = saturdayFirstWeekday(year, month, 1);
   const today = getTodayISO();
 
@@ -114,7 +141,7 @@ export default function EventsCalendar() {
     }
   };
 
-  const openDay = (date: string, dayEvents: AppEvent[]) => {
+  const openDay = (date: string, dayEvents: CalendarDayEvent[]) => {
     if (dayEvents.length === 0) return;
     if (dayEvents.length === 1) {
       setPopup({ mode: 'event', event: dayEvents[0] });
@@ -133,6 +160,7 @@ export default function EventsCalendar() {
   const openAddModal = (prefillDate?: string) => {
     setFormTitle('');
     setFormDate(prefillDate ?? today);
+    setFormEndDate('');
     setFormTime('');
     setFormMessage('');
     setFormChildId('');
@@ -162,6 +190,7 @@ export default function EventsCalendar() {
       const created = await createNotification({
         title: formTitle.trim(),
         notificationDate: formDate,
+        endDate: formEndDate.trim() || null,
         eventTime: formTime.trim() || null,
         message: formMessage.trim() || undefined,
         childId: formChildId || undefined,
@@ -169,14 +198,13 @@ export default function EventsCalendar() {
       setAddOpen(false);
 
       const [createdYear, createdMonth] = formDate.split('-').map(Number);
-      if (createdYear === year && createdMonth === month) {
-        setEvents((prev) =>
-          [...prev, created].sort((a, b) => a.eventDate.localeCompare(b.eventDate))
-        );
-      } else {
+      if (createdYear !== year || createdMonth !== month) {
         setYear(createdYear);
         setMonth(createdMonth);
+      } else {
+        await loadMonth(year, month);
       }
+      void created;
     } catch (err) {
       setFormError(getApiErrorMessage(err, 'تعذّر إضافة الحدث'));
     } finally {
@@ -337,7 +365,12 @@ export default function EventsCalendar() {
                               opacity: ev.isRead ? 0.85 : 1,
                             }}
                           >
-                            {ev.eventTime ? `${ev.title} - ${formatTime(ev.eventTime)}` : ev.title}
+                            {[
+                              ev.spanTotalDays > 1 ? `يوم ${ev.spanDayIndex}/${ev.spanTotalDays}` : '',
+                              ev.eventTime ? `${ev.title} - ${formatTime(ev.eventTime)}` : ev.title,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </button>
                         ))}
                         {dayEvents.length > 2 && (
@@ -367,11 +400,25 @@ export default function EventsCalendar() {
           />
         </div>
         <div style={{ marginBottom: 14 }}>
-          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ الإشعار *</label>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ البداية *</label>
           <input
             type="date"
             value={formDate}
-            onChange={(e) => setFormDate(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setFormDate(next);
+              if (formEndDate && formEndDate < next) setFormEndDate('');
+            }}
+            style={{ width: '100%', padding: '9px 12px', border: '1.5px solid var(--color-warm-border)', borderRadius: 10, fontSize: 13, background: 'var(--color-cream)', outline: 'none', boxSizing: 'border-box', color: 'var(--color-text)' }}
+          />
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ النهاية (اختياري)</label>
+          <input
+            type="date"
+            value={formEndDate}
+            min={formDate || undefined}
+            onChange={(e) => setFormEndDate(e.target.value)}
             style={{ width: '100%', padding: '9px 12px', border: '1.5px solid var(--color-warm-border)', borderRadius: 10, fontSize: 13, background: 'var(--color-cream)', outline: 'none', boxSizing: 'border-box', color: 'var(--color-text)' }}
           />
         </div>
@@ -476,11 +523,11 @@ export default function EventsCalendar() {
               .sort((a, b) => a.eventDate.localeCompare(b.eventDate))
           );
           setPopup({ mode: 'event', event: updated });
+          void loadMonth(year, month);
           const [y, m] = updated.eventDate.split('-').map(Number);
           if (y !== year || m !== month) {
             setYear(y);
             setMonth(m);
-            closePopup();
           }
         }}
         onDeleted={(eventId) => {

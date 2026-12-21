@@ -31,6 +31,7 @@ export default function EventDetailModal({
   const [mode, setMode] = useState<ModalMode>('view');
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [time, setTime] = useState('');
   const [message, setMessage] = useState('');
   const [childId, setChildId] = useState('');
@@ -42,6 +43,7 @@ export default function EventDetailModal({
     setMode('view');
     setTitle(event.title);
     setDate(event.eventDate);
+    setEndDate(event.endDate ?? '');
     setTime(event.eventTime ?? '');
     setMessage(event.message ?? '');
     setChildId(event.childId ?? '');
@@ -71,6 +73,7 @@ export default function EventDetailModal({
       const updated = await updateNotification(event.id, {
         title: title.trim(),
         notificationDate: date,
+        endDate: endDate.trim() || null,
         eventTime: time.trim() || null,
         message: message.trim() || null,
         childId: childId || null,
@@ -110,7 +113,11 @@ export default function EventDetailModal({
           </div>
           <div>
             <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 4 }}>التاريخ</div>
-            <div style={{ fontSize: 14, color: 'var(--color-text)', fontWeight: 600 }}>{formatDate(event.eventDate)}</div>
+            <div style={{ fontSize: 14, color: 'var(--color-text)', fontWeight: 600 }}>
+              {event.endDate
+                ? `من ${formatDate(event.eventDate)} إلى ${formatDate(event.endDate)}`
+                : formatDate(event.eventDate)}
+            </div>
           </div>
           {event.eventTime && (
             <div>
@@ -156,6 +163,7 @@ export default function EventDetailModal({
               onClick={() => {
                 setTitle(event.title);
                 setDate(event.eventDate);
+                setEndDate(event.endDate ?? '');
                 setTime(event.eventTime ?? '');
                 setMessage(event.message ?? '');
                 setChildId(event.childId ?? '');
@@ -184,11 +192,26 @@ export default function EventDetailModal({
             />
           </div>
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ الإشعار *</label>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ البداية *</label>
             <input
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setDate(next);
+                if (endDate && endDate < next) setEndDate('');
+              }}
+              disabled={busy}
+              style={{ width: '100%', padding: '9px 12px', border: '1.5px solid var(--color-warm-border)', borderRadius: 10, fontSize: 13, background: 'var(--color-cream)', outline: 'none', boxSizing: 'border-box', color: 'var(--color-text)' }}
+            />
+          </div>
+          <div style={{ marginBottom: 14 }}>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-text-soft)', marginBottom: 6 }}>تاريخ النهاية (اختياري)</label>
+            <input
+              type="date"
+              value={endDate}
+              min={date || undefined}
+              onChange={(e) => setEndDate(e.target.value)}
               disabled={busy}
               style={{ width: '100%', padding: '9px 12px', border: '1.5px solid var(--color-warm-border)', borderRadius: 10, fontSize: 13, background: 'var(--color-cream)', outline: 'none', boxSizing: 'border-box', color: 'var(--color-text)' }}
             />

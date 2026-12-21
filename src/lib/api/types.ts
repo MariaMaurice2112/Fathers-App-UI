@@ -75,6 +75,7 @@ export interface ApiEvent {
   message?: string | null;
   event_date?: string;
   notification_date?: string;
+  end_date?: string | null;
   /** Optional HH:MM or HH:MM:SS; null when unset. */
   event_time?: string | null;
   status?: string;

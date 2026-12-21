@@ -12,6 +12,7 @@ import {
   formatTime,
   getAge,
   getDaysDiff,
+  eventCoversDay,
   getTodayISO,
 } from '@/utils';
 
@@ -352,11 +353,14 @@ export default function Dashboard({
             ) : (
               events.map((ev) => {
                 const child = ev.childId ? childMap[ev.childId] : null;
-                const isToday = ev.eventDate === today;
+                const isToday = eventCoversDay(ev.eventDate, ev.endDate, today);
                 return (
                   <div key={ev.id} style={{ display: 'flex', gap: 14, padding: '14px 24px', borderBottom: '1px solid var(--color-surface)', background: isToday ? 'var(--color-teal-pale)' : 'transparent', alignItems: 'center' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 48 }}>
                       <div style={{ fontSize: 13, fontWeight: 700, color: isToday ? 'var(--color-teal)' : 'var(--color-text-soft)', lineHeight: 1 }}>{formatDateShort(ev.eventDate)}</div>
+                      {ev.endDate && (
+                        <div style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 4, whiteSpace: 'nowrap' }}>→ {formatDateShort(ev.endDate)}</div>
+                      )}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13, color: 'var(--color-text)', marginBottom: 2, fontWeight: 600 }}>
